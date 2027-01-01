@@ -216,7 +216,7 @@ describe("v8 Smart business reports & SQL migration 0003 security", () => {
     const sql0003 = fs.readFileSync(
       path.resolve(
         process.cwd(),
-        "drizzle/migrations/0003_gymcare_v8_analytics_retention_inventory.sql",
+        "supabase/migrations/0003_gymcare_v8_analytics_retention_inventory.sql",
       ),
       "utf8",
     );

@@ -28,6 +28,9 @@ playwright-report
 .wrangler/
 .dev.vars
 
+# Supabase CLI temp metadata
+supabase/.temp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

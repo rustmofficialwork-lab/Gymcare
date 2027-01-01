@@ -51,7 +51,7 @@ npm run dev
 | `SUPABASE_URL` | Server (SSR) | Live mode | Server-side Supabase project URL. |
 | `SUPABASE_PUBLISHABLE_KEY` | Server (SSR) | Live mode | Server-side publishable key for SSR requests. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only secret | Privileged ops only | **NEVER** prefix with `VITE_` or expose to the browser. |
-| `DATABASE_URL` | Operator CLI only | Migrations / backups | PostgreSQL connection string for `drizzle-kit` / `pg_dump`. |
+| `DATABASE_URL` | Operator CLI only | Migrations / backups | PostgreSQL connection string for `Supabase CLI` / `psql` / `pg_dump`. |
 
 ### Verification Commands
 ```bash
@@ -65,12 +65,12 @@ npm run build     # Production build (Vite + Nitro Cloudflare Worker into .outpu
 
 ## Database Migrations
 
-Apply in order from `drizzle/migrations/`:
+Apply in order from `supabase/migrations/` using Supabase CLI (`npx supabase@3.8.0 db push --remote=csxntwssvxdkgfmmqeyc`):
 1. `0000_gymcare_tenant_foundation.sql` — Multi-tenant core tables, `user_roles`, base RLS, and `demo_workspaces`.
 2. `0001_gymcare_auth_rls_operations.sql` — `profiles`, `gyms.status` approval workflow, unique `super_admin` partial index, append-only `audit_logs`, member-scoped RLS, hashed `invitations`, and operational RPCs.
 3. `0002_gymcare_v5_payments_qr_notifications.sql` — `members.qr_token`, `payments` table + idempotent `record_payment` RPC, `verify_and_checkin_qr` RPC, `notifications`, `automation_runs`, suspended-gym write blocks, and performance indexes.
 4. `0003_gymcare_v8_analytics_retention_inventory.sql` — `retention_followups`, `trainer_assignments`, `inventory_items`, `inventory_movements`, approved-gym write guards, and analytics indexes.
-5. **Proposed Security Hardening (`0004`)**: See [docs/DATABASE_MIGRATION_PROPOSAL.md](docs/DATABASE_MIGRATION_PROPOSAL.md) for tenant-scoped payment idempotency, QR pre-auth check, `owner_user_id` lock, and remaining approved-gym write guards (to be applied via Lovable per `AGENTS.md`).
+5. `0004_gymcare_v10_production_security_hardening.sql` — Tenant-scoped payment idempotency, QR pre-auth check, composite tenant FKs, atomic `record_inventory_movement_tx` RPC, `owner_user_id` lock, non-recursive `user_roles` RLS, `SECURITY DEFINER` search paths/grants, and validated constraints.
 
 ## Documentation
 

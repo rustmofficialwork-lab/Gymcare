@@ -362,11 +362,14 @@ describe("GymCare reports, retention & security utilities", () => {
 
 describe("SQL migrations 0001 & 0002 security guarantees", () => {
   const sql0001 = fs.readFileSync(
-    path.resolve(process.cwd(), "drizzle/migrations/0001_gymcare_auth_rls_operations.sql"),
+    path.resolve(process.cwd(), "supabase/migrations/0001_gymcare_auth_rls_operations.sql"),
     "utf8",
   );
   const sql0002 = fs.readFileSync(
-    path.resolve(process.cwd(), "drizzle/migrations/0002_gymcare_v5_payments_qr_notifications.sql"),
+    path.resolve(
+      process.cwd(),
+      "supabase/migrations/0002_gymcare_v5_payments_qr_notifications.sql",
+    ),
     "utf8",
   );
 

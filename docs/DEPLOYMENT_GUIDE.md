@@ -7,12 +7,12 @@
 
 ## 2. Database Setup (Supabase)
 1. Take a verified backup before applying migrations to any existing database.
-2. Apply migrations in order from `drizzle/migrations/`:
+2. Apply migrations in order from `supabase/migrations/` using `npx supabase@3.8.0 db push --remote=csxntwssvxdkgfmmqeyc`:
    - `0000_gymcare_tenant_foundation.sql`
    - `0001_gymcare_auth_rls_operations.sql`
    - `0002_gymcare_v5_payments_qr_notifications.sql`
    - `0003_gymcare_v8_analytics_retention_inventory.sql`
-3. Review and apply the proposed `0004` security hardening SQL in `docs/DATABASE_MIGRATION_PROPOSAL.md` via Lovable or your Supabase migration workflow.
+   - `0004_gymcare_v10_production_security_hardening.sql`
 
 ## 3. Supabase Auth Configuration
 In **Supabase Dashboard → Authentication → URL Configuration**:

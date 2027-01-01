@@ -39,12 +39,12 @@ Store backup files in encrypted cloud storage (e.g., S3/GCS with SSE-KMS and lif
 ## 4. Recovery Procedure
 
 1. **Provision or select a clean target database** (recommended: test recovery on a staging project before touching production).
-2. **Apply schema migrations in order** from `drizzle/migrations/`:
+2. **Apply schema migrations in order** from `supabase/migrations/` (via `npx supabase@3.8.0 db push`):
    - `0000_gymcare_tenant_foundation.sql`
    - `0001_gymcare_auth_rls_operations.sql`
    - `0002_gymcare_v5_payments_qr_notifications.sql`
    - `0003_gymcare_v8_analytics_retention_inventory.sql`
-   - *(Optional/Recommended)* Proposed `0004` security hardening from `docs/DATABASE_MIGRATION_PROPOSAL.md`
+   - `0004_gymcare_v10_production_security_hardening.sql`
 3. **Restore data**:
    - If using **Supabase Pro / PITR**: restore directly from **Database → Backups** in the Supabase Dashboard.
    - If using a **manual `pg_dump` archive**:

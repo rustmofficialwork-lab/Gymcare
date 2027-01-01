@@ -2,15 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const migDir = path.resolve(process.cwd(), "drizzle/migrations");
+const migDir = path.resolve(process.cwd(), "supabase/migrations");
 const sql0000 = fs.readFileSync(path.join(migDir, "0000_gymcare_tenant_foundation.sql"), "utf8");
 const sql0004 = fs.readFileSync(
   path.join(migDir, "0004_gymcare_v10_production_security_hardening.sql"),
   "utf8",
 );
-const journal = JSON.parse(fs.readFileSync(path.join(migDir, "meta/_journal.json"), "utf8")) as {
-  entries: Array<{ idx: number; tag: string }>;
-};
+const supabaseConfig = fs.readFileSync(path.resolve(process.cwd(), "supabase/config.toml"), "utf8");
 
 describe("Phase 1 Production Security Migrations (0000 & 0004)", () => {
   it("removes fictional gym inserts from production public.gyms while preserving demo_workspaces", () => {
@@ -20,8 +18,19 @@ describe("Phase 1 Production Security Migrations (0000 & 0004)", () => {
     expect(sql0000).not.toContain("INSERT INTO public.gyms");
   });
 
-  it("registers migration 0004 in Drizzle journal", () => {
-    expect(journal.entries.some((e) => e.idx === 4 && e.tag.startsWith("0004_"))).toBe(true);
+  it("uses supabase/migrations as the single canonical migration directory for GymCare-AI", () => {
+    const files = fs
+      .readdirSync(migDir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+    expect(files).toEqual([
+      "0000_gymcare_tenant_foundation.sql",
+      "0001_gymcare_auth_rls_operations.sql",
+      "0002_gymcare_v5_payments_qr_notifications.sql",
+      "0003_gymcare_v8_analytics_retention_inventory.sql",
+      "0004_gymcare_v10_production_security_hardening.sql",
+    ]);
+    expect(supabaseConfig).toContain('project_id = "csxntwssvxdkgfmmqeyc"');
   });
 
   it("enforces tenant-scoped payment idempotency and subscription ownership", () => {

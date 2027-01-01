@@ -2,23 +2,25 @@
 
 > [!IMPORTANT]
 > **Status: BLOCKED (Pending User Supabase Credentials)**  
-> No `DATABASE_URL` or Supabase credentials are configured in this workspace or on Vercel. All 4 SQL migrations have been audited and verified in `drizzle/migrations/`, and are ready to apply to your Supabase PostgreSQL project using the steps below.
+> All 5 SQL migrations (`0000`–`0004`) have been audited and verified in `supabase/migrations/`, and are applied via Supabase CLI (`npx supabase@3.8.0 db push`).
 
 ## Step 1: Create a Separate Staging/Test Project and Production Project
 - Create a **Staging/Test** Supabase project for automated E2E auth/DB verification (never run automated tests against real customer data).
 - Create a **Production** Supabase project (recommended region: `ap-south-1` Mumbai for India-based gyms).
 
 ## Step 2: Apply SQL Migrations in Exact Order
-Run each migration in **Supabase Dashboard → SQL Editor** or via `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f <file>`:
+Run `npx supabase@3.8.0 db push --remote=csxntwssvxdkgfmmqeyc` (dry-run first with `--dry-run`) to apply all canonical migrations in `supabase/migrations/`:
 
-1. `drizzle/migrations/0000_gymcare_tenant_foundation.sql`  
+1. `supabase/migrations/0000_gymcare_tenant_foundation.sql`  
    Creates `gyms`, `user_roles`, `members`, `membership_plans`, `member_subscriptions`, `attendance`, `staff`, `automation_rules`, `consent_records`, `message_logs`, `audit_logs`, `demo_workspaces`, baseline indexes, and tenant RLS.
-2. `drizzle/migrations/0001_gymcare_auth_rls_operations.sql`  
+2. `supabase/migrations/0001_gymcare_auth_rls_operations.sql`  
    Creates `profiles`, `invitations` (SHA-256 token hashes), `gyms.status` (`pending`/`approved`/`suspended`), immutable `audit_logs` trigger, `register_gym()`, `accept_invitation()`, `bootstrap_first_super_admin()`, and strict scoped RLS policies.
-3. `drizzle/migrations/0002_gymcare_v5_payments_qr_notifications.sql`  
-   Creates `payments` (with idempotency key constraint), `notifications`, `automation_runs`, `members.qr_token`, `verify_and_checkin_qr()`, `record_payment_idempotent()`, and approved-gym write guards.
-4. `drizzle/migrations/0003_gymcare_v8_analytics_retention_inventory.sql`  
+3. `supabase/migrations/0002_gymcare_v5_payments_qr_notifications.sql`  
+   Creates `payments` (with idempotency key constraint), `notifications`, `automation_runs`, `members.qr_token`, `verify_and_checkin_qr()`, `record_payment()`, and approved-gym write guards.
+4. `supabase/migrations/0003_gymcare_v8_analytics_retention_inventory.sql`  
    Creates `retention_followups`, `trainer_assignments`, `inventory_items`, `inventory_movements` (append-only), analytics indexes (`members_gym_joined_idx`), and approved-gym RLS policies.
+5. `supabase/migrations/0004_gymcare_v10_production_security_hardening.sql`  
+   Applies tenant-scoped payment idempotency, QR pre-auth verification, composite tenant FKs, atomic `record_inventory_movement_tx()`, concurrency-safe bootstrap lock, `owner_user_id` protection, non-recursive `user_roles` RLS, `SECURITY DEFINER` search paths/grants, and `VALIDATE CONSTRAINT`.
 
 ## Step 3: Configure Supabase Auth URLs
 In **Supabase Dashboard → Authentication → URL Configuration**:

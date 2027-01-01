@@ -73,4 +73,40 @@ describe("Phase 1 Production Security Migrations (0000 & 0004)", () => {
     expect(sql0004).toContain("IF NOT public.is_gym_approved(v_inv.gym_id)");
     expect(sql0004).toContain("SET search_path = pg_catalog, public");
   });
+
+  it("adds composite FK for automation_runs, fixes user_roles RLS recursion, revokes trigger RPC grants, and guards attendance/notifications updates", () => {
+    expect(sql0004).toContain(
+      "FOREIGN KEY (gym_id, rule_id) REFERENCES public.automation_rules(gym_id, id)",
+    );
+    expect(sql0004).toContain(
+      "REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated",
+    );
+    expect(sql0004).toContain(
+      "REVOKE ALL ON FUNCTION public.prevent_audit_log_mutation() FROM PUBLIC, anon, authenticated",
+    );
+    expect(sql0004).toContain(
+      "REVOKE ALL ON FUNCTION public.protect_gym_sensitive_columns() FROM PUBLIC, anon, authenticated",
+    );
+    expect(sql0004).toContain("CREATE POLICY roles_read_own_or_admin ON public.user_roles");
+    expect(sql0004).toContain("public.has_gym_role(gym_id, ARRAY['owner'])");
+    expect(sql0004).toContain("CREATE POLICY owner_update ON public.attendance");
+    expect(sql0004).toContain("CREATE POLICY notifications_update_read ON public.notifications");
+  });
+
+  it("ensures all migrations 0000-0004 are transaction-safe (no CONCURRENTLY, VACUUM, or ALTER SYSTEM)", () => {
+    const files = [
+      "0000_gymcare_tenant_foundation.sql",
+      "0001_gymcare_auth_rls_operations.sql",
+      "0002_gymcare_v5_payments_qr_notifications.sql",
+      "0003_gymcare_v8_analytics_retention_inventory.sql",
+      "0004_gymcare_v10_production_security_hardening.sql",
+    ];
+    for (const file of files) {
+      const content = fs.readFileSync(path.join(migDir, file), "utf8");
+      expect(content).not.toMatch(/\bCONCURRENTLY\b/i);
+      expect(content).not.toMatch(/\bVACUUM\b/i);
+      expect(content).not.toMatch(/\bALTER\s+SYSTEM\b/i);
+      expect(content).not.toMatch(/\bCREATE\s+DATABASE\b/i);
+    }
+  });
 });

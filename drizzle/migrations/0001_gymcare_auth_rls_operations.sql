@@ -118,6 +118,20 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.has_gym_role(uuid, text[]) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.has_gym_role(uuid, text[]) TO authenticated, service_role;
 
+-- ============================================================================
+-- 4. GYM APPROVAL WORKFLOW & METADATA
+--    (Defined before is_gym_approved() so LANGUAGE sql body compiles cleanly
+--     on PostgreSQL 17+ with check_function_bodies = on.)
+-- ============================================================================
+ALTER TABLE public.gyms
+  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'suspended')),
+  ADD COLUMN IF NOT EXISTS owner_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS phone text,
+  ADD COLUMN IF NOT EXISTS address text,
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
 CREATE OR REPLACE FUNCTION public.is_gym_approved(p_gym_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -132,18 +146,6 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.is_gym_approved(uuid) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.is_gym_approved(uuid) TO authenticated, service_role;
-
--- ============================================================================
--- 4. GYM APPROVAL WORKFLOW & METADATA
--- ============================================================================
-ALTER TABLE public.gyms
-  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'approved', 'suspended')),
-  ADD COLUMN IF NOT EXISTS owner_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS phone text,
-  ADD COLUMN IF NOT EXISTS address text,
-  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(),
-  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
 -- Mark the two fictional sample gyms as approved so existing references remain valid.
 UPDATE public.gyms

@@ -69,10 +69,26 @@ BEGIN
       ADD CONSTRAINT notifications_gym_member_fkey
       FOREIGN KEY (gym_id, member_id) REFERENCES public.members(gym_id, id) NOT VALID;
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'automation_rules_gym_id_id_key' AND conrelid = 'public.automation_rules'::regclass
+  ) THEN
+    ALTER TABLE public.automation_rules ADD CONSTRAINT automation_rules_gym_id_id_key UNIQUE (gym_id, id);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'automation_runs_gym_rule_fkey' AND conrelid = 'public.automation_runs'::regclass
+  ) THEN
+    ALTER TABLE public.automation_runs
+      ADD CONSTRAINT automation_runs_gym_rule_fkey
+      FOREIGN KEY (gym_id, rule_id) REFERENCES public.automation_rules(gym_id, id) NOT VALID;
+  END IF;
 END $$;
 
 -- ============================================================================
--- 2. HARDEN SECURITY DEFINER HELPER SEARCH PATHS
+-- 2. HARDEN SECURITY DEFINER HELPER SEARCH PATHS & TRIGGER FUNCTION GRANTS
 -- ============================================================================
 ALTER FUNCTION public.is_platform_admin() SET search_path = pg_catalog, public;
 ALTER FUNCTION public.has_gym_role(uuid, text[]) SET search_path = pg_catalog, public;
@@ -82,6 +98,10 @@ ALTER FUNCTION public.prevent_audit_log_mutation() SET search_path = pg_catalog,
 ALTER FUNCTION public.register_gym(text, text, text, text) SET search_path = pg_catalog, public;
 ALTER FUNCTION public.approve_gym(uuid, text) SET search_path = pg_catalog, public;
 ALTER FUNCTION public.record_attendance_checkin(uuid, uuid, text, date) SET search_path = pg_catalog, public;
+
+-- Trigger functions must never be directly callable via PostgREST RPC
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.prevent_audit_log_mutation() FROM PUBLIC, anon, authenticated;
 
 -- ============================================================================
 -- 3. HARDENED PAYMENT RECORDING RPC (tenant-scoped idempotency + ownership)
@@ -522,6 +542,19 @@ CREATE TRIGGER gyms_protect_sensitive_columns_trigger
   BEFORE UPDATE ON public.gyms
   FOR EACH ROW EXECUTE FUNCTION public.protect_gym_sensitive_columns();
 
+REVOKE ALL ON FUNCTION public.protect_gym_sensitive_columns() FROM PUBLIC, anon, authenticated;
+
+-- Fix potential PostgreSQL 42P17 infinite RLS recursion on public.user_roles
+-- by replacing the self-referencing subquery from 0001 with SECURITY DEFINER has_gym_role().
+DROP POLICY IF EXISTS roles_read_own_or_admin ON public.user_roles;
+CREATE POLICY roles_read_own_or_admin ON public.user_roles
+  FOR SELECT TO authenticated
+  USING (
+    user_id = (SELECT auth.uid())
+    OR (SELECT public.is_platform_admin())
+    OR (gym_id IS NOT NULL AND public.has_gym_role(gym_id, ARRAY['owner']))
+  );
+
 -- ============================================================================
 -- 9. ENFORCE is_gym_approved(gym_id) ON ALL REMAINING WRITE & DELETE POLICIES
 -- ============================================================================
@@ -549,6 +582,36 @@ BEGIN
     );
   END LOOP;
 END $$;
+
+DROP POLICY IF EXISTS owner_update ON public.attendance;
+CREATE POLICY owner_update ON public.attendance
+  FOR UPDATE TO authenticated
+  USING (
+    public.has_gym_role(gym_id, ARRAY['owner'])
+    AND public.is_gym_approved(gym_id)
+  )
+  WITH CHECK (
+    public.has_gym_role(gym_id, ARRAY['owner'])
+    AND public.is_gym_approved(gym_id)
+  );
+
+DROP POLICY IF EXISTS notifications_update_read ON public.notifications;
+CREATE POLICY notifications_update_read ON public.notifications
+  FOR UPDATE TO authenticated
+  USING (
+    public.is_gym_approved(gym_id)
+    AND (
+      public.has_gym_role(gym_id, ARRAY['owner', 'trainer'])
+      OR user_id = (SELECT auth.uid())
+    )
+  )
+  WITH CHECK (
+    public.is_gym_approved(gym_id)
+    AND (
+      public.has_gym_role(gym_id, ARRAY['owner', 'trainer'])
+      OR user_id = (SELECT auth.uid())
+    )
+  );
 
 DROP POLICY IF EXISTS invitations_insert ON public.invitations;
 CREATE POLICY invitations_insert ON public.invitations
@@ -600,3 +663,15 @@ BEGIN
       ADD CONSTRAINT membership_plans_valid_terms CHECK (duration_days > 0 AND price_cents >= 0) NOT VALID;
   END IF;
 END $$;
+
+-- ============================================================================
+-- 11. VALIDATE ALL NOT VALID CONSTRAINTS (non-blocking SHARE UPDATE EXCLUSIVE)
+-- ============================================================================
+ALTER TABLE public.trainer_assignments VALIDATE CONSTRAINT trainer_assignments_gym_staff_fkey;
+ALTER TABLE public.inventory_movements VALIDATE CONSTRAINT inventory_movements_gym_item_fkey;
+ALTER TABLE public.payments VALIDATE CONSTRAINT payments_gym_subscription_fkey;
+ALTER TABLE public.notifications VALIDATE CONSTRAINT notifications_gym_member_fkey;
+ALTER TABLE public.automation_runs VALIDATE CONSTRAINT automation_runs_gym_rule_fkey;
+ALTER TABLE public.member_subscriptions VALIDATE CONSTRAINT member_subscriptions_valid_dates;
+ALTER TABLE public.membership_plans VALIDATE CONSTRAINT membership_plans_valid_terms;
+

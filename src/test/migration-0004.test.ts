@@ -1,0 +1,76 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const migDir = path.resolve(process.cwd(), "drizzle/migrations");
+const sql0000 = fs.readFileSync(path.join(migDir, "0000_gymcare_tenant_foundation.sql"), "utf8");
+const sql0004 = fs.readFileSync(
+  path.join(migDir, "0004_gymcare_v10_production_security_hardening.sql"),
+  "utf8",
+);
+const journal = JSON.parse(fs.readFileSync(path.join(migDir, "meta/_journal.json"), "utf8")) as {
+  entries: Array<{ idx: number; tag: string }>;
+};
+
+describe("Phase 1 Production Security Migrations (0000 & 0004)", () => {
+  it("removes fictional gym inserts from production public.gyms while preserving demo_workspaces", () => {
+    expect(sql0000).toContain(
+      "INSERT INTO public.demo_workspaces(gym_id) VALUES ('apex'),('forge')",
+    );
+    expect(sql0000).not.toContain("INSERT INTO public.gyms");
+  });
+
+  it("registers migration 0004 in Drizzle journal", () => {
+    expect(journal.entries.some((e) => e.idx === 4 && e.tag.startsWith("0004_"))).toBe(true);
+  });
+
+  it("enforces tenant-scoped payment idempotency and subscription ownership", () => {
+    expect(sql0004).toContain("DROP CONSTRAINT IF EXISTS payments_idempotency_key_key");
+    expect(sql0004).toContain("ON public.payments (gym_id, idempotency_key)");
+    expect(sql0004).toContain("WHERE gym_id = p_gym_id AND idempotency_key = v_key");
+    expect(sql0004).toContain("Subscription does not belong to this gym and member");
+  });
+
+  it("authorizes caller and gym approval BEFORE QR token lookup and restricts members to own token", () => {
+    const fnStart = sql0004.indexOf("CREATE OR REPLACE FUNCTION public.verify_and_checkin_qr");
+    const fnEnd = sql0004.indexOf("REVOKE ALL ON FUNCTION public.verify_and_checkin_qr");
+    const qrFn = sql0004.slice(fnStart, fnEnd);
+
+    const authIdx = qrFn.indexOf("has_gym_role(p_gym_id");
+    const approvedIdx = qrFn.indexOf("is_gym_approved(p_gym_id)");
+    const memberLookupIdx = qrFn.indexOf("FROM public.members");
+    expect(authIdx).toBeGreaterThan(-1);
+    expect(approvedIdx).toBeGreaterThan(-1);
+    expect(memberLookupIdx).toBeGreaterThan(authIdx);
+    expect(memberLookupIdx).toBeGreaterThan(approvedIdx);
+    expect(qrFn).toContain("AND user_id = v_uid");
+  });
+
+  it("adds composite tenant foreign keys for trainer_assignments, inventory_movements, payments, and notifications", () => {
+    expect(sql0004).toContain("FOREIGN KEY (gym_id, staff_id) REFERENCES public.staff(gym_id, id)");
+    expect(sql0004).toContain(
+      "FOREIGN KEY (gym_id, item_id) REFERENCES public.inventory_items(gym_id, id)",
+    );
+    expect(sql0004).toContain(
+      "FOREIGN KEY (gym_id, subscription_id) REFERENCES public.member_subscriptions(gym_id, id)",
+    );
+    expect(sql0004).toContain(
+      "FOREIGN KEY (gym_id, member_id) REFERENCES public.members(gym_id, id)",
+    );
+  });
+
+  it("provides atomic row-locked record_inventory_movement_tx RPC preventing negative stock", () => {
+    expect(sql0004).toContain("CREATE OR REPLACE FUNCTION public.record_inventory_movement_tx");
+    expect(sql0004).toContain("FOR UPDATE");
+    expect(sql0004).toContain("resulting quantity cannot be negative");
+    expect(sql0004).toContain("REVOKE ALL ON FUNCTION public.record_inventory_movement_tx");
+  });
+
+  it("prevents bootstrap race condition, protects owner_user_id, and checks gym approval on invitations & deletes", () => {
+    expect(sql0004).toContain("pg_advisory_xact_lock");
+    expect(sql0004).toContain("protect_gym_sensitive_columns");
+    expect(sql0004).toContain("owner_user_id IS NOT DISTINCT FROM");
+    expect(sql0004).toContain("IF NOT public.is_gym_approved(v_inv.gym_id)");
+    expect(sql0004).toContain("SET search_path = pg_catalog, public");
+  });
+});

@@ -29,6 +29,13 @@
       "when": 1735668000000,
       "tag": "0003_gymcare_v8_analytics_retention_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1767278400000,
+      "tag": "0004_gymcare_v10_production_security_hardening",
+      "breakpoints": true
     }
   ]
 }

@@ -884,6 +884,18 @@ export type Database = {
         Args: { p_bootstrap_secret: string };
         Returns: boolean;
       };
+      record_inventory_movement_tx: {
+        Args: {
+          p_active_day?: string;
+          p_gym_id: string;
+          p_item_id: string;
+          p_movement_type: string;
+          p_next_maintenance_date?: string | null;
+          p_notes?: string | null;
+          p_quantity_delta?: number;
+        };
+        Returns: Database["public"]["Tables"]["inventory_movements"]["Row"];
+      };
       record_payment: {
         Args: {
           p_amount_cents?: number;

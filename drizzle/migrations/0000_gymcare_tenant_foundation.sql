@@ -26,5 +26,5 @@ COMMENT ON TABLE public.demo_workspaces IS 'Public fictional sandbox only. Not p
 GRANT SELECT,UPDATE ON public.demo_workspaces TO anon,authenticated; GRANT ALL ON public.demo_workspaces TO service_role; ALTER TABLE public.demo_workspaces ENABLE ROW LEVEL SECURITY;
 CREATE POLICY demo_read ON public.demo_workspaces FOR SELECT TO anon,authenticated USING(gym_id IN ('apex','forge'));
 CREATE POLICY demo_update ON public.demo_workspaces FOR UPDATE TO anon,authenticated USING(gym_id IN ('apex','forge')) WITH CHECK(gym_id IN ('apex','forge'));
-INSERT INTO public.demo_workspaces(gym_id) VALUES ('apex'),('forge');
-INSERT INTO public.gyms(id,name) VALUES ('00000000-0000-0000-0000-000000000001','Apex Fitness — fictional'),('00000000-0000-0000-0000-000000000002','Forge Studio — fictional');
+INSERT INTO public.demo_workspaces(gym_id) VALUES ('apex'),('forge') ON CONFLICT (gym_id) DO NOTHING;
+-- Fictional demo gyms are intentionally NOT inserted into production public.gyms.

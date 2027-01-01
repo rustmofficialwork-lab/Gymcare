@@ -930,46 +930,16 @@ export async function liveRecordInventoryMovement(
     activeDay?: string;
   },
 ): Promise<{ ok: boolean; error?: string }> {
-  const { data: userData } = await supabase.auth.getUser();
-  const { error: mvErr } = await supabase.from("inventory_movements").insert({
-    gym_id: gymId,
-    item_id: input.itemId,
-    movement_type: input.movementType,
-    quantity_delta: input.quantityDelta,
-    notes: input.notes?.trim() || null,
-    recorded_by: userData.user?.id ?? null,
+  const { error } = await supabase.rpc("record_inventory_movement_tx", {
+    p_gym_id: gymId,
+    p_item_id: input.itemId,
+    p_movement_type: input.movementType,
+    p_quantity_delta: input.quantityDelta,
+    p_next_maintenance_date: input.nextMaintenanceDate?.trim() || null,
+    p_notes: input.notes?.trim() || null,
+    p_active_day: input.activeDay ?? todayIsoUtc(),
   });
-  if (mvErr) return { ok: false, error: mvErr.message };
-
-  const updates: {
-    quantity: number;
-    updated_at: string;
-    last_maintenance_date?: string;
-    next_maintenance_date?: string | null;
-    condition?: string;
-  } = {
-    quantity: Math.max(0, input.newQuantity),
-    updated_at: new Date().toISOString(),
-  };
-  if (input.movementType === "maintenance") {
-    updates.last_maintenance_date = input.activeDay ?? todayIsoUtc();
-    updates.condition = "good";
-    if (input.nextMaintenanceDate) updates.next_maintenance_date = input.nextMaintenanceDate;
-  }
-
-  const { error: itemErr } = await supabase
-    .from("inventory_items")
-    .update(updates)
-    .eq("id", input.itemId)
-    .eq("gym_id", gymId);
-  if (itemErr) return { ok: false, error: itemErr.message };
-
-  await appendAuditLog(
-    gymId,
-    `Inventory ${input.movementType} on "${input.itemName}" (${input.quantityDelta >= 0 ? "+" : ""}${input.quantityDelta})`,
-    "security",
-    input.itemId,
-  );
+  if (error) return { ok: false, error: error.message };
   return { ok: true };
 }
 

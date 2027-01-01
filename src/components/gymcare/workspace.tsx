@@ -12,6 +12,7 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  Download,
   Dumbbell,
   LayoutDashboard,
   Loader2,
@@ -25,12 +26,14 @@ import {
   Sparkles,
   Users,
   Wallet,
+  WifiOff,
   X,
 } from "lucide-react";
 import { workspaceOptions, saveWorkspace } from "@/lib/workspace-data";
 import { liveMarkNotificationRead, loadLiveWorkspace } from "@/lib/live-data";
 import { dayInTimezone } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
+import { usePwa } from "@/lib/pwa";
 import {
   canAccessRoute,
   DEMO_DAY,
@@ -130,6 +133,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const { data: demoData } = useSuspenseQuery(workspaceOptions);
   const query = useQueryClient();
   const auth = useAuth();
+  const pwa = usePwa();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -331,6 +335,20 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="sidebar-bottom">
+            {pwa.canInstall && (
+              <button
+                type="button"
+                className="nav-item"
+                onClick={async () => {
+                  const accepted = await pwa.promptInstall();
+                  if (accepted) toast.success("GymCare AI installed to your device.");
+                }}
+              >
+                <Download size={16} />
+                <span>Install app</span>
+              </button>
+            )}
+
             <button type="button" className="nav-item" onClick={() => setHelp(true)}>
               <CircleHelp size={16} />
               <span>Help &amp; guide</span>
@@ -405,6 +423,16 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 </span>
               )}
 
+              {pwa.offline && (
+                <div className="notice warning-notice" role="alert" data-testid="offline-banner">
+                  <WifiOff size={18} />
+                  <p>
+                    <strong>You are offline.</strong> Live data and changes cannot be saved or
+                    synchronized until your internet connection is restored.
+                  </p>
+                </div>
+              )}
+
               {pendingGym && (
                 <div className="notice warning-notice" role="status">
                   <AlertTriangle size={18} />
@@ -432,7 +460,59 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 </div>
               )}
 
-              {isLive && liveQuery.isLoading ? (
+              {auth.loading ? (
+                <div className="empty-state">
+                  <Loader2 size={32} className="spin" />
+                  <h3>Restoring your session…</h3>
+                  <p>Verifying authentication status with Supabase.</p>
+                </div>
+              ) : auth.configured && !auth.session && !auth.demoMode ? (
+                <div className="empty-state">
+                  <ShieldCheck size={40} />
+                  <h1>Sign in to access your gym workspace</h1>
+                  <p>
+                    Supabase authentication is enabled. Sign in to load your tenant-scoped gym
+                    records, or explicitly switch to Demo Sandbox Mode.
+                  </p>
+                  <div className="action-cell">
+                    <Link to="/auth" className="primary-button">
+                      <LogIn size={15} /> Sign in / Register
+                    </Link>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => auth.enterDemoMode()}
+                    >
+                      Explore demo sandbox
+                    </button>
+                  </div>
+                </div>
+              ) : auth.session && !auth.demoMode && !auth.activeGymId ? (
+                <div className="empty-state">
+                  <Building2 size={40} />
+                  <h1>No gym workspace assigned yet</h1>
+                  <p>
+                    You are signed in as <strong>{auth.user?.email}</strong>. Open Settings to
+                    register a new gym for Platform Super Admin approval, or open an invitation link
+                    from your gym owner. Demo data is never substituted for live accounts.
+                  </p>
+                  <div className="action-cell">
+                    <Link to="/settings" className="primary-button">
+                      <Building2 size={15} /> Go to Settings &amp; register gym
+                    </Link>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={async () => {
+                        await auth.signOut();
+                        await navigate({ to: "/auth" });
+                      }}
+                    >
+                      <LogOut size={15} /> Sign out
+                    </button>
+                  </div>
+                </div>
+              ) : isLive && liveQuery.isLoading ? (
                 <div className="empty-state">
                   <Loader2 size={32} className="spin" />
                   <h3>Loading live gym workspace…</h3>

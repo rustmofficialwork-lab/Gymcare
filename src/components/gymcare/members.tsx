@@ -81,7 +81,7 @@ export function MemberDialog({
   member?: Member;
 }) {
   const { gym, state, save, activeDay, isLive, refreshLive } = useWorkspace();
-  const plans = getPlans(state, gym);
+  const plans = getPlans(state, gym, isLive);
   const planOptions = plans.map((p) => p.name);
   const defaultPlan = member?.plan ?? planOptions[0] ?? "Essential";
 

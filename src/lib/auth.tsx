@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [roles, setRoles] = useState<UserGymRole[]>([]);
   const [activeGymId, setActiveGymIdState] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(true);
+  const [demoMode, setDemoMode] = useState(!configured);
 
   const loadUserContext = useCallback(async (user: User) => {
     try {

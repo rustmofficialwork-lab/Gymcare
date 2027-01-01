@@ -122,7 +122,7 @@ export function Memberships() {
   const [receipt, setReceipt] = useState<PaymentRecord | null>(null);
   const [payPage, setPayPage] = useState(1);
 
-  const plans = getPlans(state, gym);
+  const plans = getPlans(state, gym, isLive);
   const payments = getPayments(state);
   const pagedPayments = paginate(payments, payPage, 8);
   const editable = canManagePlans(role);
@@ -1400,7 +1400,7 @@ export function Trainers() {
   const [inviteUrl, setInviteUrl] = useState("");
   const [inviteRole, setInviteRole] = useState<"trainer" | "member">("trainer");
 
-  const staff = getTrainers(state, gym);
+  const staff = getTrainers(state, gym, isLive);
   const performance = computeTrainerPerformance(state, gym, activeDay);
   const invitations = getInvitations(state);
   const editable = canManageTrainers(role);
@@ -1853,7 +1853,7 @@ export function Reports() {
   const { gym, state, activeDay, isLive } = useWorkspace();
   const insights = buildRetentionInsights(state.members, activeDay);
   const analytics = computeGymAnalytics(state, gym, activeDay);
-  const plans = getPlans(state, gym);
+  const plans = getPlans(state, gym, isLive);
   const totalMembers = state.members.length;
   const tz = state.timezone ?? "Asia/Kolkata";
   const currency = state.payments?.[0]?.currency ?? "INR";

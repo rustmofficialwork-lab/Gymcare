@@ -476,11 +476,13 @@ export function planPrice(state: Workspace, planName: string): number {
   return 39;
 }
 
-export function getPlans(state: Workspace, gym: GymId): Plan[] {
+export function getPlans(state: Workspace, gym: GymId, isLive = false): Plan[] {
+  if (isLive) return state.plans ?? [];
   return state.plans && state.plans.length > 0 ? state.plans : DEFAULT_PLANS(gym);
 }
 
-export function getTrainers(state: Workspace, gym: GymId): Trainer[] {
+export function getTrainers(state: Workspace, gym: GymId, isLive = false): Trainer[] {
+  if (isLive) return state.trainers ?? [];
   return state.trainers && state.trainers.length > 0 ? state.trainers : DEFAULT_TRAINERS(gym);
 }
 

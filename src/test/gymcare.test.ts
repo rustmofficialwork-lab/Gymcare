@@ -443,4 +443,21 @@ describe("GymCare v9 security hardening & regression tests", () => {
     const s2 = markNotificationRead(s1, "apex", notifs[0]!.id, DEMO_DAY);
     expect(getNotifications(s2, "apex", DEMO_DAY)[0]!.read).toBe(true);
   });
+
+  it("never injects fictional demo plans or trainers when isLive is true", () => {
+    const emptyLive = {
+      gymName: "Live Gym",
+      timezone: "Asia/Kolkata",
+      members: [],
+      plans: [],
+      trainers: [],
+      attendance: [],
+      activity: [],
+      rules: [],
+    };
+    expect(getPlans(emptyLive, "live-gym-1", true)).toEqual([]);
+    expect(getTrainers(emptyLive, "live-gym-1", true)).toEqual([]);
+    expect(getPlans(emptyLive, "apex", false).length).toBeGreaterThan(0);
+    expect(getTrainers(emptyLive, "apex", false).length).toBeGreaterThan(0);
+  });
 });

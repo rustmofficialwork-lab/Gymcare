@@ -348,136 +348,139 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="main-area">
-          <header className="topbar">
-            <div className="topbar-left">
-              <button
-                type="button"
-                className="icon-button mobile-menu"
-                aria-label="Open navigation"
-                onClick={() => setMobile(true)}
-              >
-                <Menu size={20} />
-              </button>
-              <span className="breadcrumb">
-                <span className="breadcrumb-prefix">
-                  <span>{state.gymName}</span>
-                  <span>/</span>
+          <div className="workspace-sheet">
+            <header className="topbar">
+              <div className="topbar-left">
+                <button
+                  type="button"
+                  className="icon-button mobile-menu"
+                  aria-label="Open navigation"
+                  onClick={() => setMobile(true)}
+                >
+                  <Menu size={20} />
+                </button>
+                <span className="breadcrumb">
+                  <span className="breadcrumb-prefix">
+                    <span>{state.gymName}</span>
+                    <span>/</span>
+                  </span>
+                  <strong>{currentNav?.label ?? "Dashboard"}</strong>
                 </span>
-                <strong>{currentNav?.label ?? "Dashboard"}</strong>
-              </span>
-            </div>
-
-            <div className="topbar-right">
-              <span className={`demo-chip ${isLive ? "live-chip" : ""}`}>
-                <span />
-                {isLive
-                  ? "Live session"
-                  : demoRow.offlineFallback
-                    ? "Demo sandbox"
-                    : "Demo workspace"}
-              </span>
-              <span className="header-divider" />
-              <button
-                type="button"
-                className="icon-button notification"
-                aria-label={`View notifications (${unreadCount} unread)`}
-                onClick={() => setNotices(true)}
-              >
-                <Bell size={18} />
-                {unreadCount > 0 && <i />}
-              </button>
-              <button
-                type="button"
-                className="avatar mini-avatar"
-                aria-label="Account and workspace options"
-                onClick={() => setEntry(true)}
-              >
-                {displayInitials}
-              </button>
-            </div>
-          </header>
-
-          <main>
-            {hydrated && (
-              <span className="sr-only" data-testid="app-ready">
-                Application ready
-              </span>
-            )}
-
-            {pendingGym && (
-              <div className="notice warning-notice" role="status">
-                <AlertTriangle size={18} />
-                <p>
-                  Your gym registration is <strong>pending approval</strong> by the Platform Super
-                  Admin. Restricted write operations are blocked by RLS until approved.
-                </p>
               </div>
-            )}
 
-            {suspendedGym && (
-              <div className="notice warning-notice" role="alert">
-                <AlertTriangle size={18} />
-                <p>
-                  This gym workspace is currently <strong>suspended</strong>. Write operations are
-                  blocked by PostgreSQL RLS. Contact your Platform Super Admin.
-                </p>
-              </div>
-            )}
-
-            {isLive && !auth.emailVerified && (
-              <div className="notice warning-notice" role="status">
-                <ShieldCheck size={18} />
-                <p>Please verify your email address to complete your account setup.</p>
-              </div>
-            )}
-
-            {isLive && liveQuery.isLoading ? (
-              <div className="empty-state">
-                <Loader2 size={32} className="spin" />
-                <h3>Loading live gym workspace…</h3>
-                <p>Fetching tenant-scoped records from Supabase.</p>
-              </div>
-            ) : isLive && liveQuery.isError ? (
-              <div className="empty-state">
-                <AlertTriangle size={36} />
-                <h1>Unable to load live gym data</h1>
-                <p>
-                  {liveQuery.error instanceof Error
-                    ? liveQuery.error.message
-                    : "Supabase returned an error. Demo data will NOT be shown silently."}
-                </p>
-                <button className="primary-button" onClick={() => liveQuery.refetch()}>
-                  <RefreshCw size={15} /> Retry loading
+              <div className="topbar-right">
+                <span className={`demo-chip ${isLive ? "live-chip" : ""}`}>
+                  <span />
+                  {isLive
+                    ? "Live session"
+                    : demoRow.offlineFallback
+                      ? "Demo sandbox"
+                      : "Demo workspace"}
+                </span>
+                <span className="header-divider" />
+                <button
+                  type="button"
+                  className="icon-button notification"
+                  aria-label={`View notifications (${unreadCount} unread)`}
+                  onClick={() => setNotices(true)}
+                >
+                  <Bell size={18} />
+                  {unreadCount > 0 && <i />}
+                </button>
+                <button
+                  type="button"
+                  className="avatar mini-avatar"
+                  aria-label="Account and workspace options"
+                  onClick={() => setEntry(true)}
+                >
+                  {displayInitials}
                 </button>
               </div>
-            ) : pageAllowed ? (
-              children
-            ) : (
-              <div className="empty-state">
-                <ShieldCheck size={40} />
-                <h1>Restricted view</h1>
-                <p>
-                  Your current role ({roleLabel[role]}) does not include access to this page.
-                  {!isLive && " Demo role selection is for preview only, not secure authorization."}
-                </p>
-                <Link to="/" className="primary-button">
-                  Back to overview
-                </Link>
-              </div>
-            )}
+            </header>
 
-            <footer className="page-footer">
-              <span>
-                <ShieldCheck size={13} />{" "}
-                {isLive
-                  ? "Tenant-scoped session. External messaging & payment gateways remain unconnected."
-                  : "Fictional demo data. No real payments or messages."}
-              </span>
-              <span>
-                GymCare AI <span className="muted">·</span> Responsive web app / PWA
-              </span>
-            </footer>
-          </main>
+            <main>
+              {hydrated && (
+                <span className="sr-only" data-testid="app-ready">
+                  Application ready
+                </span>
+              )}
+
+              {pendingGym && (
+                <div className="notice warning-notice" role="status">
+                  <AlertTriangle size={18} />
+                  <p>
+                    Your gym registration is <strong>pending approval</strong> by the Platform Super
+                    Admin. Restricted write operations are blocked by RLS until approved.
+                  </p>
+                </div>
+              )}
+
+              {suspendedGym && (
+                <div className="notice warning-notice" role="alert">
+                  <AlertTriangle size={18} />
+                  <p>
+                    This gym workspace is currently <strong>suspended</strong>. Write operations are
+                    blocked by PostgreSQL RLS. Contact your Platform Super Admin.
+                  </p>
+                </div>
+              )}
+
+              {isLive && !auth.emailVerified && (
+                <div className="notice warning-notice" role="status">
+                  <ShieldCheck size={18} />
+                  <p>Please verify your email address to complete your account setup.</p>
+                </div>
+              )}
+
+              {isLive && liveQuery.isLoading ? (
+                <div className="empty-state">
+                  <Loader2 size={32} className="spin" />
+                  <h3>Loading live gym workspace…</h3>
+                  <p>Fetching tenant-scoped records from Supabase.</p>
+                </div>
+              ) : isLive && liveQuery.isError ? (
+                <div className="empty-state">
+                  <AlertTriangle size={36} />
+                  <h1>Unable to load live gym data</h1>
+                  <p>
+                    {liveQuery.error instanceof Error
+                      ? liveQuery.error.message
+                      : "Supabase returned an error. Demo data will NOT be shown silently."}
+                  </p>
+                  <button className="primary-button" onClick={() => liveQuery.refetch()}>
+                    <RefreshCw size={15} /> Retry loading
+                  </button>
+                </div>
+              ) : pageAllowed ? (
+                children
+              ) : (
+                <div className="empty-state">
+                  <ShieldCheck size={40} />
+                  <h1>Restricted view</h1>
+                  <p>
+                    Your current role ({roleLabel[role]}) does not include access to this page.
+                    {!isLive &&
+                      " Demo role selection is for preview only, not secure authorization."}
+                  </p>
+                  <Link to="/" className="primary-button">
+                    Back to overview
+                  </Link>
+                </div>
+              )}
+
+              <footer className="page-footer">
+                <span>
+                  <ShieldCheck size={13} />{" "}
+                  {isLive
+                    ? "Tenant-scoped session. External messaging & payment gateways remain unconnected."
+                    : "Fictional demo data. No real payments or messages."}
+                </span>
+                <span>
+                  GymCare AI <span className="muted">·</span> Responsive web app / PWA
+                </span>
+              </footer>
+            </main>
+          </div>
         </div>
       </div>
 

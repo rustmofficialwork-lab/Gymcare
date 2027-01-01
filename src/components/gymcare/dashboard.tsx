@@ -23,13 +23,6 @@ import {
   time,
 } from "@/lib/gymcare";
 import { computeGymAnalytics, evaluateMemberRetentionRisks } from "@/lib/analytics";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { MemberDialog } from "./members";
 
 export function Dashboard() {
@@ -54,70 +47,52 @@ export function Dashboard() {
     ? members.filter((m) => eligible(m, activeDay)).length
     : analytics.activeMembers;
 
-  const cards = [
+  const kpis = [
     {
       label: "Total Members",
       value: memberView ? members.length : analytics.totalMembers,
+      delta: `${analytics.retentionRatePct}% retained`,
+      deltaTone: "",
+      note: `${analytics.newRegistrations30d} joined in last 30d`,
       icon: Users,
-      note: `${analytics.newRegistrations30d} joined in last 30 days`,
-      badge: `${analytics.retentionRatePct}% retained`,
-      badgeTone: "positive" as const,
-      tone: "teal",
+      iconTone: "",
     },
     {
       label: "Active Memberships",
       value: activeMembersCount,
+      delta: `${safePercent(activeMembersCount, Math.max(1, analytics.totalMembers))}% active`,
+      deltaTone: "",
+      note: isLive ? "Live tenant directory" : "Demo sandbox directory",
       icon: ShieldCheck,
-      note: `${safePercent(activeMembersCount, Math.max(1, analytics.totalMembers))}% of total directory`,
-      badge: isLive ? "Live" : "Sandbox",
-      badgeTone: "positive" as const,
-      tone: "blue",
+      iconTone: "info",
     },
     {
       label: "Today's Attendance",
       value: todayMemberCount,
+      delta: `${analytics.weeklyAttendance} this week`,
+      deltaTone: "muted",
+      note: `${analytics.monthlyAttendance} check-ins in 30d`,
       icon: CalendarCheck,
-      note: `${analytics.weeklyAttendance} this week · ${analytics.monthlyAttendance} in 30d`,
-      badge: prettyDate(activeDay),
-      badgeTone: "neutral" as const,
-      tone: "teal",
+      iconTone: "",
     },
     {
       label: "Expiring Memberships",
       value: analytics.expiring7d,
+      delta: analytics.expiring7d > 0 ? "Needs attention" : "All clear",
+      deltaTone: analytics.expiring7d > 0 ? "warning" : "",
+      note: `${analytics.expiring30d} in 30d · ${analytics.expiredCount} expired`,
       icon: Clock3,
-      note: `${analytics.expiring30d} within 30d · ${analytics.expiredCount} expired`,
-      badge: analytics.expiring7d > 0 ? "Needs attention" : "All clear",
-      badgeTone: analytics.expiring7d > 0 ? ("warning" as const) : ("positive" as const),
-      tone: "amber",
+      iconTone: "amber",
     },
   ];
 
   const activeSeries = period === "week" ? analytics.last7DaysSeries : analytics.last30DaysSeries;
   const maxBucket = Math.max(1, ...activeSeries.map((b) => b.count));
 
-  const membershipBreakdown = [
-    {
-      label: "Active",
-      count: analytics.activeMembers,
-      tone: "",
-    },
-    {
-      label: "Expiring within 7 days",
-      count: analytics.expiring7d,
-      tone: "warning",
-    },
-    {
-      label: "Expired",
-      count: analytics.expiredCount,
-      tone: "danger",
-    },
-    {
-      label: "Payment due / overdue",
-      count: analytics.overdueMembersCount,
-      tone: "info",
-    },
-  ];
+  const totalBase = Math.max(1, analytics.totalMembers);
+  const activePct = safePercent(analytics.activeMembers, totalBase);
+  const expiringPct = safePercent(analytics.expiring7d, totalBase);
+  const expiredPct = safePercent(analytics.expiredCount, totalBase);
 
   const watchlist = members
     .filter(
@@ -135,15 +110,15 @@ export function Dashboard() {
   return (
     <>
       <PageHeader
-        title={memberView ? "Welcome back" : `Welcome back to ${state.gymName}`}
+        title={memberView ? "Welcome back" : `Welcome back, ${state.gymName}`}
         description={
           memberView
-            ? `Your membership and attendance overview · ${prettyDate(activeDay)}`
-            : `Daily gym operations overview · ${prettyDate(activeDay)} (${tz})`
+            ? `Your membership & attendance summary · ${prettyDate(activeDay)}`
+            : `Operations snapshot · ${prettyDate(activeDay)} (${tz})`
         }
       >
         <span className="date-button">
-          <CalendarDays size={15} /> {prettyDate(activeDay)}
+          <CalendarDays size={14} /> {prettyDate(activeDay)}
         </span>
         <Link to="/attendance" className="secondary-button">
           <ScanLine size={15} /> Quick check-in
@@ -155,42 +130,52 @@ export function Dashboard() {
         )}
       </PageHeader>
 
-      <div className="metrics-grid">
-        {cards.map((c) => (
-          <section className={`metric-card ${c.tone}`} key={c.label}>
-            <div className="metric-top">
-              <span>{c.label}</span>
-              <span className="metric-icon">
-                <c.icon size={16} />
+      {/* Stripe-style segmented 4-column KPI strip */}
+      <section className="kpi-strip" aria-label="Key performance metrics">
+        {kpis.map((k) => (
+          <div className="kpi-cell" key={k.label}>
+            <div className="kpi-label-row">
+              <span>{k.label}</span>
+              <span className={`kpi-icon-dot ${k.iconTone}`}>
+                <k.icon size={14} />
               </span>
             </div>
-            <div className="metric-value">
-              <span className="tabular">{c.value}</span>
-              <span className={`metric-change ${c.badgeTone}`}>{c.badge}</span>
+            <div className="kpi-value-row">
+              <span className="kpi-number">{k.value}</span>
+              <span className={`kpi-delta ${k.deltaTone}`}>{k.delta}</span>
             </div>
-            <small>{c.note}</small>
-          </section>
+            <span className="kpi-footnote">{k.note}</span>
+          </div>
         ))}
-      </div>
+      </section>
 
       <div className="dashboard-main-grid">
         <Panel
           title="Attendance overview"
           subtitle={
             period === "week"
-              ? "Recorded check-ins across the last 7 days."
-              : "Recorded check-ins grouped in 5-day intervals over 30 days."
+              ? "Verified daily check-ins over the past 7 days."
+              : "Verified check-ins grouped in 5-day windows over 30 days."
           }
           action={
-            <Select value={period} onValueChange={(v) => setPeriod(v as "week" | "month")}>
-              <SelectTrigger aria-label="Attendance period" className="compact-select">
-                <SelectValue>{period === "week" ? "Last 7 days" : "Last 30 days"}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="week">Last 7 days</SelectItem>
-                <SelectItem value="month">Last 30 days</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="segmented-control" role="group" aria-label="Attendance timeframe">
+              <button
+                type="button"
+                className={period === "week" ? "selected" : ""}
+                aria-pressed={period === "week"}
+                onClick={() => setPeriod("week")}
+              >
+                7D
+              </button>
+              <button
+                type="button"
+                className={period === "month" ? "selected" : ""}
+                aria-pressed={period === "month"}
+                onClick={() => setPeriod("month")}
+              >
+                30D
+              </button>
+            </div>
           }
         >
           <div className="chart-stats">
@@ -203,26 +188,28 @@ export function Dashboard() {
             </span>
           </div>
 
-          <div
-            className="real-bar-chart"
-            style={{ gridTemplateColumns: `repeat(${activeSeries.length}, 1fr)` }}
-            role="img"
-            aria-label={
-              period === "week" ? "7-day attendance bar chart" : "30-day attendance bar chart"
-            }
-          >
-            {activeSeries.map((b) => (
-              <div className="real-bar-col" key={b.day}>
-                <span className="real-bar-count">{b.count}</span>
-                <div className="real-bar-track">
-                  <div
-                    className="real-bar-fill"
-                    style={{ height: `${Math.round((b.count / maxBucket) * 100)}%` }}
-                  />
+          <div className="pulse-chart-wrap">
+            <div
+              className="real-bar-chart"
+              style={{ gridTemplateColumns: `repeat(${activeSeries.length}, 1fr)` }}
+              role="img"
+              aria-label={
+                period === "week" ? "7-day attendance bar chart" : "30-day attendance bar chart"
+              }
+            >
+              {activeSeries.map((b) => (
+                <div className={`real-bar-col ${b.count > 0 ? "has-data" : ""}`} key={b.day}>
+                  <span className="real-bar-count">{b.count}</span>
+                  <div className="real-bar-track">
+                    <div
+                      className="real-bar-fill"
+                      style={{ height: `${Math.round((b.count / maxBucket) * 100)}%` }}
+                    />
+                  </div>
+                  <span className="real-bar-label">{b.label}</span>
                 </div>
-                <span className="real-bar-label">{b.label}</span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
           <div className="chart-legend">
@@ -234,8 +221,8 @@ export function Dashboard() {
         </Panel>
 
         <Panel
-          title="Membership status overview"
-          subtitle="Current subscription health and recorded collections."
+          title="Membership overview"
+          subtitle="Subscription distribution & ledger revenue."
           action={
             <Link to="/memberships" className="text-link">
               Manage <ArrowUpRight size={14} />
@@ -243,42 +230,56 @@ export function Dashboard() {
           }
         >
           <div className="status-overview-body">
-            <div className="status-summary-row">
+            <div className="revenue-highlight">
               <div>
                 <strong>{formatCurrency(analytics.collectedRevenue, primaryCurrency)}</strong>
-                <span className="block">Collected ledger revenue</span>
+                <span>Collected ledger revenue</span>
               </div>
               <span className="sample-label">
                 {formatCurrency(analytics.outstandingDues, primaryCurrency)} due
               </span>
             </div>
 
-            <div className="status-breakdown">
-              {membershipBreakdown.map((item) => (
-                <div className="status-bar-row" key={item.label}>
-                  <div className="status-bar-meta">
-                    <span>{item.label}</span>
-                    <strong>{item.count}</strong>
-                  </div>
-                  <div className="status-bar-track">
-                    <div
-                      className={`status-bar-fill ${item.tone}`}
-                      style={{
-                        width: `${safePercent(item.count, Math.max(1, analytics.totalMembers))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="stacked-health-bar" aria-label="Membership status proportion">
+              <div className="stacked-segment active" style={{ width: `${activePct}%` }} />
+              <div className="stacked-segment expiring" style={{ width: `${expiringPct}%` }} />
+              <div className="stacked-segment expired" style={{ width: `${expiredPct}%` }} />
+            </div>
+
+            <div className="health-legend-grid">
+              <div className="health-legend-item">
+                <span>
+                  <i /> Active
+                </span>
+                <strong>{analytics.activeMembers}</strong>
+              </div>
+              <div className="health-legend-item">
+                <span>
+                  <i className="warning" /> Expiring 7d
+                </span>
+                <strong>{analytics.expiring7d}</strong>
+              </div>
+              <div className="health-legend-item">
+                <span>
+                  <i className="danger" /> Expired
+                </span>
+                <strong>{analytics.expiredCount}</strong>
+              </div>
+              <div className="health-legend-item">
+                <span>
+                  <i className="info" /> Payment due
+                </span>
+                <strong>{analytics.overdueMembersCount}</strong>
+              </div>
             </div>
 
             <div className="status-overview-footer">
               <span>
                 {risks.length} retention flag{risks.length === 1 ? "" : "s"} ({highRisks.length}{" "}
-                high risk)
+                high)
               </span>
               <Link to="/automations" className="text-link">
-                Review queue <ArrowRight size={13} />
+                Retention queue <ArrowRight size={13} />
               </Link>
             </div>
           </div>
@@ -288,10 +289,10 @@ export function Dashboard() {
       <div className="dashboard-lower-grid">
         <Panel
           title="Members needing follow-up"
-          subtitle="Upcoming renewals, expired plans, or pending dues."
+          subtitle="Renewals, expired memberships, or pending dues."
           action={
             <Link to="/members" className="text-link">
-              View all members <ArrowUpRight size={14} />
+              View directory <ArrowUpRight size={14} />
             </Link>
           }
         >
@@ -313,7 +314,7 @@ export function Dashboard() {
                         <span className="avatar">{initials(m.name)}</span>
                         <span>
                           <strong>{m.name}</strong>
-                          <small>{m.id.toUpperCase()}</small>
+                          <small className="mono">{m.id.toUpperCase()}</small>
                         </span>
                       </div>
                     </td>
@@ -342,21 +343,19 @@ export function Dashboard() {
         </Panel>
 
         <Panel
-          title="Recent member activity"
-          subtitle="Latest check-ins and workspace updates."
+          title="Recent activity"
+          subtitle="Latest check-ins and workspace events."
           action={
             <Link to="/activity" className="text-link">
               View all <ArrowUpRight size={14} />
             </Link>
           }
         >
-          <div className="activity-list">
+          <div className="timeline-list">
             {state.activity.slice(0, 5).map((a, i) => (
-              <div className="activity-row" key={a.id}>
-                <span className={`activity-icon ${i % 2 ? "purple" : ""}`}>
-                  {i % 2 ? <Users size={14} /> : <CalendarCheck size={14} />}
-                </span>
-                <div>
+              <div className="timeline-item" key={a.id}>
+                <span className={`timeline-dot ${i % 2 ? "info" : ""}`} />
+                <div className="timeline-content">
                   <strong>{a.action}</strong>
                   <small>
                     {time(a.timestamp, tz)} · {isLive ? "Audit log" : "Demo activity"}

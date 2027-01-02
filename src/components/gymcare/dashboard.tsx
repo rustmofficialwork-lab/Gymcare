@@ -47,6 +47,8 @@ export function Dashboard() {
     ? members.filter((m) => eligible(m, activeDay)).length
     : analytics.activeMembers;
 
+  const primaryCurrency = state.payments?.[0]?.currency ?? "INR";
+
   const kpis = [
     {
       label: "Total Members",
@@ -105,7 +107,6 @@ export function Dashboard() {
     )
     .slice(0, 5);
 
-  const primaryCurrency = state.payments?.[0]?.currency ?? "INR";
 
   return (
     <>

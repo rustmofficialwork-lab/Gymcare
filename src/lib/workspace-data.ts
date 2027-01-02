@@ -10,6 +10,8 @@ export type DemoWorkspaceRow = {
   offlineFallback?: boolean;
 };
 
+const DEMO_STORAGE_KEY = "gymcare-demo-workspaces-v1";
+
 function isDemoGymId(value: string): value is DemoGymId {
   return value === "apex" || value === "forge";
 }
@@ -54,6 +56,69 @@ export function fallbackDemoWorkspaces(): DemoWorkspaceRow[] {
   ];
 }
 
+function readStoredDemoWorkspaces(): DemoWorkspaceRow[] | null {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+
+    const stored = new Map<DemoGymId, DemoWorkspaceRow>();
+    for (const item of parsed) {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        !("gym" in item) ||
+        typeof item.gym !== "string" ||
+        !isDemoGymId(item.gym) ||
+        !("revision" in item) ||
+        typeof item.revision !== "number" ||
+        !Number.isSafeInteger(item.revision) ||
+        item.revision < 0 ||
+        !("state" in item) ||
+        !item.state ||
+        typeof item.state !== "object"
+      ) {
+        continue;
+      }
+      stored.set(item.gym, {
+        gym: item.gym,
+        revision: item.revision,
+        state: decode(item.state as Json, item.gym),
+        offlineFallback: true,
+      });
+    }
+
+    if (stored.size === 0) return null;
+    return fallbackDemoWorkspaces().map((row) => stored.get(row.gym) ?? row);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredDemoWorkspaces(rows: DemoWorkspaceRow[]): void {
+  if (typeof window === "undefined") {
+    throw new Error("Demo changes cannot be saved in this environment. Please try again in your browser.");
+  }
+
+  try {
+    window.localStorage.setItem(
+      DEMO_STORAGE_KEY,
+      JSON.stringify(rows.map((row) => ({ ...row, offlineFallback: true }))),
+    );
+  } catch {
+    throw new Error(
+      "Your demo changes could not be saved on this device. Check available browser storage and try again.",
+    );
+  }
+}
+
+function getOfflineDemoWorkspaces(): DemoWorkspaceRow[] {
+  return readStoredDemoWorkspaces() ?? fallbackDemoWorkspaces();
+}
+
 function isSupabaseConfigured(): boolean {
   const url =
     import.meta.env["VITE_SUPABASE_URL"] ||
@@ -68,13 +133,13 @@ export const workspaceOptions = queryOptions({
   queryKey: ["demo-workspaces"],
   queryFn: async (): Promise<DemoWorkspaceRow[]> => {
     if (!isSupabaseConfigured()) {
-      return fallbackDemoWorkspaces();
+      return getOfflineDemoWorkspaces();
     }
     try {
       const { data, error } = await supabase.from("demo_workspaces").select("*").order("gym_id");
 
       if (error || !data || data.length === 0) {
-        return fallbackDemoWorkspaces();
+        return getOfflineDemoWorkspaces();
       }
 
       return data
@@ -89,7 +154,7 @@ export const workspaceOptions = queryOptions({
           };
         });
     } catch {
-      return fallbackDemoWorkspaces();
+      return getOfflineDemoWorkspaces();
     }
   },
 });
@@ -101,8 +166,23 @@ export async function saveWorkspace(
   offlineFallback = false,
 ): Promise<number> {
   if (offlineFallback) {
-    return revision + 1;
+    const rows = getOfflineDemoWorkspaces();
+    const current = rows.find((row) => row.gym === gym);
+    if (!current || current.revision !== revision) {
+      throw new Error("Your demo workspace changed in another tab. Refresh and try again.");
+    }
+
+    const nextRevision = revision + 1;
+    writeStoredDemoWorkspaces(
+      rows.map((row) =>
+        row.gym === gym
+          ? { gym, revision: nextRevision, state: hydrateWorkspace(state, gym), offlineFallback: true }
+          : row,
+      ),
+    );
+    return nextRevision;
   }
+
   const { data, error } = await supabase
     .from("demo_workspaces")
     .update({

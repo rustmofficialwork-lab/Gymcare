@@ -4026,3 +4026,101 @@ main:has(.dashboard-hero) .dashboard-hero-orbit-two { bottom: 27px; left: 24px; 
   main:has(.dashboard-hero) .dashboard-hero-meta { gap: 6px; margin-top: 16px; }
   main:has(.dashboard-hero) .dashboard-hero-meta > span { font-size: 9.5px; }
 }
+
+
+/* GYMCARE DASHBOARD V16 — OWNER-FIRST BUSINESS ACTIONS */
+main:has(.owner-actions) .owner-actions {
+  margin: 0 0 20px;
+  padding: 20px;
+  border: 1px solid rgba(148, 163, 184, .13);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(20, 27, 38, .96), rgba(13, 17, 24, .98));
+  box-shadow: 0 14px 34px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025);
+}
+main:has(.owner-actions) .owner-actions-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+main:has(.owner-actions) .owner-actions-eyebrow,
+main:has(.owner-actions) .owner-action-index {
+  color: #7eafff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+main:has(.owner-actions) .owner-actions-heading h2 {
+  margin: 5px 0 3px;
+  color: #f3f6fc;
+  font-size: 20px;
+  font-weight: 720;
+  letter-spacing: -.035em;
+}
+main:has(.owner-actions) .owner-actions-heading p {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+main:has(.owner-actions) .owner-actions-count {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid rgba(96,165,250,.2);
+  border-radius: 999px;
+  background: rgba(59,130,246,.09);
+  color: #a8caff;
+  font-size: 10px;
+  font-weight: 650;
+}
+main:has(.owner-actions) .owner-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 11px;
+}
+main:has(.owner-actions) .owner-action-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 13px;
+  background: rgba(255,255,255,.025);
+}
+main:has(.owner-actions) .owner-action-card strong {
+  margin-top: 10px;
+  color: #edf3ff;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: -.015em;
+}
+main:has(.owner-actions) .owner-action-card p {
+  margin: 6px 0 14px;
+  color: #929eaf;
+  font-size: 11px;
+  line-height: 1.55;
+}
+main:has(.owner-actions) .owner-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  color: #8dbaff;
+  font-size: 11px;
+  font-weight: 700;
+}
+main:has(.owner-actions) .owner-action-link:hover {
+  color: #c4dcff;
+  transform: translateX(2px);
+}
+@media (max-width: 900px) {
+  main:has(.owner-actions) .owner-actions-grid { grid-template-columns: 1fr; }
+  main:has(.owner-actions) .owner-action-card { padding: 14px; }
+}
+@media (max-width: 600px) {
+  main:has(.owner-actions) .owner-actions { padding: 15px; margin-bottom: 15px; }
+  main:has(.owner-actions) .owner-actions-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
+  main:has(.owner-actions) .owner-actions-heading h2 { font-size: 18px; }
+  main:has(.owner-actions) .owner-actions-count { align-self: flex-start; }
+  main:has(.dashboard-hero) .dashboard-hero { padding: 23px 19px; min-height: 190px; }
+}

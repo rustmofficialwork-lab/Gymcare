@@ -67,12 +67,12 @@ export function Dashboard() {
       iconTone: "info",
     },
     {
-      label: "Today's Attendance",
-      value: todayMemberCount,
-      delta: `${analytics.weeklyAttendance} this week`,
-      deltaTone: "muted",
-      note: `${analytics.monthlyAttendance} check-ins in 30d`,
-      icon: CalendarCheck,
+      label: memberView ? "Today's Attendance" : "Collected Revenue",
+      value: memberView ? todayMemberCount : formatCurrency(analytics.collectedRevenue, primaryCurrency),
+      delta: memberView ? `${analytics.weeklyAttendance} this week` : `${formatCurrency(analytics.outstandingDues, primaryCurrency)} outstanding`,
+      deltaTone: memberView ? "muted" : analytics.outstandingDues > 0 ? "warning" : "success",
+      note: memberView ? `${analytics.monthlyAttendance} check-ins in 30d` : "Recorded payments in this workspace",
+      icon: memberView ? CalendarCheck : ShieldCheck,
       iconTone: "",
     },
     {
@@ -130,17 +130,19 @@ export function Dashboard() {
         )}
       </PageHeader>
 
-      <section className="dashboard-hero" aria-label="Gym performance summary">
+      <section className="dashboard-hero" aria-label="Gym business overview">
         <div className="dashboard-hero-copy">
-          <span className="dashboard-hero-eyebrow">GYMCARE / PERFORMANCE SNAPSHOT</span>
-          <h2>Your gym. In focus.</h2>
+          <span className="dashboard-hero-eyebrow">GYMCARE / OWNER OVERVIEW</span>
+          <h2>{memberView ? "Your fitness, in focus." : "Know your gym. Grow with clarity."}</h2>
           <p>
-            A clear view of member activity, attendance and renewals — all in one place.
+            {memberView
+              ? "Your membership and attendance, clearly organised."
+              : "See how your gym is doing, spot what needs attention, and take the next best action."}
           </p>
           <div className="dashboard-hero-meta">
             <span><i className="dashboard-hero-live-dot" /> {isLive ? "Live workspace" : "Demo workspace"}</span>
             <span>{activeMembersCount} active members</span>
-            <span>{analytics.retentionRatePct}% retention</span>
+            {!memberView && <span>{analytics.expiring7d} renewals due soon</span>}
           </div>
         </div>
         <div className="dashboard-hero-art" aria-hidden="true">
@@ -151,6 +153,38 @@ export function Dashboard() {
           <span className="dashboard-hero-orbit dashboard-hero-orbit-two" />
         </div>
       </section>
+      {!memberView && (
+        <section className="owner-actions" aria-label="Recommended business actions">
+          <div className="owner-actions-heading">
+            <div>
+              <span className="owner-actions-eyebrow">YOUR NEXT MOVE</span>
+              <h2>What needs your attention?</h2>
+              <p>Turn today's numbers into clear business actions.</p>
+            </div>
+            <span className="owner-actions-count">{highRisks.length + analytics.expiring7d + analytics.overdueMembersCount} items to review</span>
+          </div>
+          <div className="owner-actions-grid">
+            <article className="owner-action-card">
+              <span className="owner-action-index">01 / RETENTION</span>
+              <strong>{highRisks.length ? `${highRisks.length} high-risk members need a follow-up` : "Review member engagement"}</strong>
+              <p>{highRisks.length ? "Prioritise members showing strong inactivity signals before they disengage." : "Keep an eye on attendance patterns and catch inactivity early."}</p>
+              <Link to="/automations" className="owner-action-link">Open retention queue <ArrowRight size={14} /></Link>
+            </article>
+            <article className="owner-action-card">
+              <span className="owner-action-index">02 / RENEWALS</span>
+              <strong>{analytics.expiring7d ? `${analytics.expiring7d} memberships expiring in 7 days` : "Renewals are looking clear"}</strong>
+              <p>{analytics.expiring7d ? "Reach out early so members have time to renew without a break." : "Check upcoming renewals regularly to keep membership continuity."}</p>
+              <Link to="/memberships" className="owner-action-link">Review memberships <ArrowRight size={14} /></Link>
+            </article>
+            <article className="owner-action-card">
+              <span className="owner-action-index">03 / COLLECTIONS</span>
+              <strong>{analytics.overdueMembersCount ? `${analytics.overdueMembersCount} members have payment dues` : "Payment records are up to date"}</strong>
+              <p>{analytics.outstandingDues > 0 ? `${formatCurrency(analytics.outstandingDues, primaryCurrency)} is currently outstanding in recorded dues.` : "Keep payment records accurate and review new collections."}</p>
+              <Link to="/memberships" className="owner-action-link">Review dues <ArrowRight size={14} /></Link>
+            </article>
+          </div>
+        </section>
+      )}
 
       {/* Stripe-style segmented 4-column KPI strip */}
       <section className="kpi-strip" aria-label="Key performance metrics">

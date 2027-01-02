@@ -130,6 +130,28 @@ export function Dashboard() {
         )}
       </PageHeader>
 
+      <section className="dashboard-hero" aria-label="Gym performance summary">
+        <div className="dashboard-hero-copy">
+          <span className="dashboard-hero-eyebrow">GYMCARE / PERFORMANCE SNAPSHOT</span>
+          <h2>Your gym. In focus.</h2>
+          <p>
+            A clear view of member activity, attendance and renewals — all in one place.
+          </p>
+          <div className="dashboard-hero-meta">
+            <span><i className="dashboard-hero-live-dot" /> {isLive ? "Live workspace" : "Demo workspace"}</span>
+            <span>{activeMembersCount} active members</span>
+            <span>{analytics.retentionRatePct}% retention</span>
+          </div>
+        </div>
+        <div className="dashboard-hero-art" aria-hidden="true">
+          <div className="dashboard-hero-ring dashboard-hero-ring-one" />
+          <div className="dashboard-hero-ring dashboard-hero-ring-two" />
+          <div className="dashboard-hero-orb"><Users size={34} /></div>
+          <span className="dashboard-hero-orbit dashboard-hero-orbit-one" />
+          <span className="dashboard-hero-orbit dashboard-hero-orbit-two" />
+        </div>
+      </section>
+
       {/* Stripe-style segmented 4-column KPI strip */}
       <section className="kpi-strip" aria-label="Key performance metrics">
         {kpis.map((k) => (

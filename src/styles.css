@@ -3413,3 +3413,111 @@ main,
     min-height: 42px;
   }
 }
+
+
+/* ==========================================================================
+   GYMCARE UI POLISH V13 — QUIETER SURFACES & PROFESSIONAL CONTROLS
+   ========================================================================== */
+:root {
+  --control-radius: 11px;
+  --control-radius-sm: 9px;
+}
+
+.primary-button,
+.secondary-button,
+.date-button {
+  min-height: 40px;
+  padding-inline: 15px;
+  border-radius: var(--control-radius);
+  letter-spacing: -0.01em;
+  font-weight: 550;
+}
+
+.primary-button {
+  background: linear-gradient(180deg, #4389f8 0%, #2f72e8 100%);
+  border: 1px solid rgba(124, 177, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.primary-button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #5595fb 0%, #3478ed 100%);
+  border-color: rgba(147, 190, 255, 0.48);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+  transform: translateY(-1px);
+}
+
+.secondary-button {
+  border-radius: var(--control-radius);
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.105);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, 0.17);
+  transform: translateY(-1px);
+}
+
+.date-button {
+  border-radius: var(--control-radius);
+}
+
+.subtle-button {
+  min-height: 34px;
+  border-radius: var(--control-radius-sm);
+  padding-inline: 12px;
+}
+
+.icon-button {
+  border-radius: 10px;
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.subtle-button:active:not(:disabled),
+.date-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.subtle-button:focus-visible,
+.date-button:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid rgba(96, 165, 250, 0.9);
+  outline-offset: 2px;
+}
+
+.panel,
+.kpi-strip,
+.auth-card {
+  border-radius: 14px;
+}
+
+.panel {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 600px) {
+  .primary-button,
+  .secondary-button,
+  .date-button {
+    min-height: 43px;
+    padding-inline: 12px;
+    border-radius: 11px;
+  }
+
+  .subtle-button {
+    min-height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-button:hover:not(:disabled),
+  .secondary-button:hover:not(:disabled) {
+    transform: none;
+  }
+}

@@ -19,6 +19,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  MoreHorizontal,
   Package,
   RefreshCw,
   Settings,
@@ -562,6 +563,24 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             </main>
           </div>
         </div>
+        <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+          <Link to="/" aria-current={location.pathname === "/" ? "page" : undefined} className={`mobile-bottom-item ${location.pathname === "/" ? "active" : ""}`}>
+            <LayoutDashboard size={19} /><span>Home</span>
+          </Link>
+          {canAccessRoute(role, "/members") && (
+            <Link to="/members" aria-current={location.pathname === "/members" ? "page" : undefined} className={`mobile-bottom-item ${location.pathname === "/members" ? "active" : ""}`}>
+              <Users size={19} /><span>Members</span>
+            </Link>
+          )}
+          {canAccessRoute(role, "/attendance") && (
+            <Link to="/attendance" aria-current={location.pathname === "/attendance" ? "page" : undefined} className={`mobile-bottom-item ${location.pathname === "/attendance" ? "active" : ""}`}>
+              <CalendarCheck size={19} /><span>Attendance</span>
+            </Link>
+          )}
+          <button type="button" className="mobile-bottom-item" onClick={() => setMobile(true)} aria-label="Open more sections">
+            <MoreHorizontal size={19} /><span>More</span>
+          </button>
+        </nav>
       </div>
 
       <Dialog open={entry} onOpenChange={setEntry}>
